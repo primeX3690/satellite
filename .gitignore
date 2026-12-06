@@ -1,0 +1,9 @@
+data/*
+!data/README.md
+results/bench.log
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+java/build/
+deploy/generated/

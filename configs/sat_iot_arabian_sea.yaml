@@ -1,0 +1,10 @@
+name: arabian_sea_ships
+seed: 7
+duration_h: 24
+dt_s: 20
+constellation: {planes: 6, per_plane: 4, alt_km: 600, inc_deg: 97.8}
+ground: [bengaluru, svalbard, fairbanks]
+downlink_bps: 1000000
+store_bytes: 4000000
+fleets:
+  - {kind: ship, count: 400, box: [8, 22, 60, 75], speed_kmh: 18, period_s: 900, msg_bytes: 48, alert_rate_per_day: 0.1}

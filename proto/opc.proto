@@ -1,0 +1,28 @@
+syntax = "proto3";
+package opc.v1;
+
+// ---- satellite -> ground telemetry (zero-waste pipeline output)
+message Point   { uint32 channel = 1; uint64 t_ms = 2; sint32 value_q = 3; }
+message TelemetryBatch { uint32 sat_id = 1; repeated Point points = 2; repeated Event events = 3; }
+message Event   { uint32 channel = 1; uint64 t_ms = 2; uint32 kind = 3; sint32 magnitude_q = 4; }
+message Ack     { uint64 received = 1; }
+
+// ---- ground -> satellite commands
+message Command { uint32 sat_id = 1; string name = 2; map<string, string> args = 3; bytes auth_tag = 4; uint32 counter = 5; }
+message CommandResult { bool accepted = 1; string detail = 2; }
+
+// ---- inter-satellite links (decentralised mesh)
+message Hello   { uint64 ts_us = 1; }
+message Lsa     { uint32 origin = 1; uint32 seq = 2; map<uint32, uint64> links = 3; }
+message IslCtl  { uint32 from = 1; oneof msg { Hello hello = 2; Lsa lsa = 3; } }
+message IslPacket { uint64 pid = 1; uint32 flow = 2; sint32 dst = 3; uint32 size = 4; uint64 birth_us = 5; uint32 ttl = 6; uint32 from = 7; }
+message SetLinks { message Link { uint32 peer = 1; bool up = 2; uint64 delay_us = 3; } repeated Link links = 1; }
+message Empty {}
+message TickMsg { uint64 now_us = 1; uint64 dt_us = 2; }
+message Alive { bool alive = 1; }
+message Stats { uint64 delivered = 1; repeated uint64 latency_us = 2; repeated uint64 arrival_us = 3; uint64 rpc_out = 4; uint64 spf_runs = 5; }
+
+service Ground { rpc StreamTelemetry(stream TelemetryBatch) returns (Ack);  rpc SendCommand(Command) returns (CommandResult); }
+service Isl    { rpc Control(IslCtl) returns (Empty);  rpc Forward(IslPacket) returns (Empty);
+                 rpc Inject(IslPacket) returns (Empty);  rpc SetLinkState(SetLinks) returns (Empty);
+                 rpc Tick(TickMsg) returns (Empty);  rpc SetAlive(Alive) returns (Empty);  rpc GetStats(Empty) returns (Stats); }

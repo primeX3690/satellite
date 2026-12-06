@@ -1,0 +1,4 @@
+network: {planes: 18, per_plane: 12, alt_km: 550, inc_deg: 53, step_s: 5, eval_start: 100,
+          eval_steps: 360, fail_duration_s: 900, detect_s: 2.0, ground_loop_s: 120.0, congestion_scale: 4.0}
+conjunction: {planes: 8, per_plane: 6, alt_km: 600, inc_deg: 97.8, n_debris: 1000, n_threats: 6,
+              horizon_s: 21600, seed: 3}

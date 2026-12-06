@@ -1,0 +1,18 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: system packages
+        run: sudo apt-get update && sudo apt-get install -y build-essential cppcheck valgrind default-jdk-headless
+      - name: python deps
+        run: pip install -r requirements.txt
+      - name: native build, quality gates, traceability, tests
+        run: make check
+      - name: benchmarks (quick smoke)
+        run: python -m leo_gateway.run --quick && python -m sar_edge.run --quick

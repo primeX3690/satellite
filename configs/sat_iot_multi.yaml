@@ -1,0 +1,18 @@
+name: india_multi_sector
+seed: 11
+duration_h: 24
+dt_s: 20
+constellation: {planes: 6, per_plane: 4, alt_km: 600, inc_deg: 97.8}
+ground: [bengaluru, svalbard, fairbanks]
+downlink_bps: 1000000
+store_bytes: 4000000
+fleets:
+  - {kind: ship, count: 200, box: [8, 22, 60, 75], speed_kmh: 18, period_s: 900, msg_bytes: 48, alert_rate_per_day: 0.1}
+  - {kind: farm, count: 300, box: [30.0, 31.5, 74.0, 76.5], period_s: 3600, msg_bytes: 24, alert_rate_per_day: 0.02}
+  - kind: truck
+    count: 100
+    speed_kmh: 55
+    period_s: 300
+    msg_bytes: 32
+    alert_rate_per_day: 0.3
+    route: [[28.6, 77.2], [26.9, 75.8], [23.0, 72.6], [19.1, 72.9]]

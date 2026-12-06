@@ -1,0 +1,14 @@
+numpy>=1.26
+scipy>=1.11
+sgp4>=2.23
+pyyaml>=6.0
+scikit-learn>=1.3
+pytest>=8.0
+matplotlib>=3.8
+pandas>=2.1
+grpcio>=1.60
+grpcio-tools>=1.60
+protobuf>=4.25
+onnx>=1.15
+onnxruntime>=1.17
+# optional (real Sentinel-1 GeoTIFF reading): rasterio

@@ -1,0 +1,36 @@
+# Failure Modes and Effects Analysis (software/system level, v0.2)
+
+Severity: C = catastrophic (loss of mission/satellite), H = hazardous, M = major, L = minor. This is a *design-level*
+analysis of the simulated system; it is not a flight-qualified safety case.
+
+| # | Failure mode | Effect | Detection | Mitigation / implemented response | Verified by | Residual risk |
+|---|---|---|---|---|---|---|
+| 1 | Solar array degradation / long eclipse | Battery depletion, loss of satellite (C) | SoC thresholds (FDIR) | Mode ladder DEGRADED -> SAFE, non-essential apps shed, receiver duty-cycled, reserve relaxed only for essential apps | REQ-CORE-01/03, REQ-SYS-01 | Real battery ageing and thermal coupling not modelled in detail |
+| 2 | App software fault (exception / error return) | Loss of one function (M) | Executive catches fault | Isolate app, warm restart after 20 s, other apps unaffected | REQ-CORE-04 | Restart loops possible if fault is persistent (no retry cap yet) |
+| 3 | App hang / overrun | Cooperative scheduler stalls (H) | Step-time watchdog (`max_step_s`) | Treated as fault after the step returns; no pre-emption in this single-thread executive | REQ-CORE-04 | A true infinite loop is not interrupted: needs hardware watchdog on target |
+| 4 | Scheduler deferral mistaken for fault | Spurious restarts (M) | n/a | Deferral by policy is never a fault (heartbeat-gap watchdog removed after review) | REQ-CORE-05 | - |
+| 5 | Single-event upset in app state | App misbehaviour (M) | Injected-SEU test; CRC on all downlinks | Isolate + restart; CCSDS CRC detects corrupted telemetry | REQ-CORE-06/07 | No EDAC/scrubbing model for memory |
+| 6 | Telemetry bit errors | Corrupt data on ground (M) | CRC-16 (all single-bit errors detected) | Ground decoder rejects and counts; sequence-gap detection | REQ-CORE-07, REQ-GND-03 | CRC-16 does not guarantee detection of all multi-bit errors |
+| 7 | Inter-satellite link / node failure | Traffic blackholed until reroute (H) | Hello timeout (2 s, onboard) | Onboard reroute vs 120 s ground loop; load-aware routing | REQ-GW-02/03 | Hello timeout and recomputation latency are modelled constants, not measured |
+| 8 | Satellite node loss with buffered IoT data | Messages lost (M) | Node health | Redundant coverage by other satellites; devices retain unacknowledged messages | REQ-IOT-05 | Acked-but-undelivered data on the failed node is lost (no replication) |
+| 9 | DTN store overflow | Data loss (M) | Capacity check | Evict lowest priority/newest, alerts protected, oversize rejected | REQ-IOT-01/02 | Policy tuned on synthetic traffic |
+| 10 | Uplink collision storm at pass start | Latency, device energy (L) | Collision counters | Slotted ALOHA with capture, exponential backoff | REQ-IOT-03, load sweep in REPORT | Saturates at ~800 devices / 24 sats in the reference scenario |
+| 11 | Doppler pre-compensation error | Link fails (H) | Residual-shift check | Ephemeris-based pre-compensation required | REQ-IOT-04 | Ephemeris errors modelled as a fixed 2% |
+| 12 | Conjunction with insufficient warning time | Collision (C) | Screening + planner feasibility | Planner returns `feasible=False`; lead options 0.25-1.25 orbits | REQ-GW-04/05/06 | Real covariance, catalogue latency and manoeuvre execution errors not modelled |
+| 13 | Burn blocked by power/thermal budget | Avoidance not executed (C) | Budget check before burn | `conj_mgr` is `essential`; SAFE relaxes reserve; demo shows burn executed at DEGRADED | REQ-SYS-01 | Thruster/ADCS power numbers are assumptions |
+| 14 | False ship detections flood downlink | Wasted bandwidth (L) | Triage budget | Value-density selection under byte budget; classifier rejects clutter | REQ-SAR-03/04 | Measured on synthetic scenes only |
+| 15 | Missed weak targets | Missed intelligence (M) | Recall-by-contrast table in REPORT | CFAR recall is the upper bound; stage 2 trades recall for FAR | REQ-SAR-02 | Weak (<8 dB) targets are poorly detected by design |
+| 16 | Ground contact conflicts | Lost downlink volume (M) | Plan validator | Optimal single-antenna plan, validated multi-antenna greedy | REQ-GND-02 | Multi-station global optimum is NP-hard; heuristic only |
+| 17 | Native/Python divergence | Wrong flight behaviour (H) | Cross-validation suites | C vs Python bit-level scheduler/FDIR, byte-identical CCSDS, C++/Rust vs references | REQ-CORE-08/09, REQ-IOT-07, REQ-GW-07, REQ-SAR-05 | Only the modelled scenarios are compared |
+| 18 | Memory errors in native code | Undefined behaviour (H) | ASan, UBSan, valgrind, cppcheck, `-Werror` | No dynamic memory in flight core; strict warnings | REQ-CORE-10 | Static analysis is not MISRA certification |
+| 19 | Silent satellite failure on a busy route | Traffic blackholed until neighbours notice (H) | Hello dead-interval (3 s) in every neighbour | Local SPF reroute; ground loop not required; store-carry-forward when no route | REQ-MESH-03, REQ-COM-02 | Packets in flight/queues of the dead node are lost; hello interval is a trade-off with control traffic |
+| 20 | Routing loops during convergence | Wasted capacity, delay (M) | TTL and packet life | TTL stops loops; two-way connectivity check in SPF | REQ-MESH-01 | Micro-loops possible for a few hundred ms |
+| 21 | Spoofed or replayed NB-IoT frames | False sensor data (H) | HMAC tag, frame-counter window | Reject forged/replayed frames silently, count them | REQ-NB-01/04 | 4-byte tag (2^-32 forgery); no payload encryption |
+| 22 | Spoofed ground command | Unauthorised manoeuvre/mode change (C) | HMAC tag, allow-list, strictly increasing counter | Command gateway rejects with reason | REQ-COM-04 | Shared-key model, no key rotation or SDLS yet |
+| 23 | Compression hides an anomaly | Missed fault (H) | Error-bounded SDT + model-residual detector | Spikes/steps always exceed tolerance, events escape immediately | REQ-TLM-01/03 | Slow drifts below the tolerance are not anomalies by definition |
+| 24 | Detector misses a ship in a frame | Spurious departure/arrival events (M) | Tracker coasting | Departures need consecutive misses; new objects need a second sighting | REQ-SAR-08 | One revisit of latency; NEW/DEPARTED precision is modest |
+| 25 | Bad frame (blank/RFI/saturated/noisy) analysed as data | Wrong intelligence (H) | Quality gate | Frame rejected, 14 B reject record sent | REQ-SAR-07 | Thresholds tuned on synthetic faults |
+| 26 | Over-confident collision risk from poor tracking | Unnecessary burns, fuel loss (M) | Filter consistency (NEES) | EKF fusion shrinks covariance 20x; Pc from real covariance | REQ-GW-08/09 | Sensor bias and catalogue covariance realism untested |
+| 27 | Beam/channel reassignment creates co-channel interference | Link degradation (M) | Conflict-free assignment invariant (tested) | First-fit colouring respects adjacency | REQ-GW-10 | Adjacency-only interference model |
+| 28 | Container misconfiguration exposes the space segment | Compromise (H) | Structural manifest tests | Non-root, read-only rootfs, dropped capabilities, restricted NetworkPolicy, internal network | REQ-DEP-01 | Manifests not executed here |
+| 29 | Java/Python mesh divergence | Wrong reference (M) | Randomised cross-validation | Identical metrics required | REQ-MESH-07 | Only tested scenario classes |
