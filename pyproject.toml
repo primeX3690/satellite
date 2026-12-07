@@ -3,7 +3,7 @@ name = "orbital-prime"
 version = "0.2.0"
 description = "Zero-LLM CPU-only onboard autonomy stack for small satellites"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "sgp4", "pyyaml", "scikit-learn", "grpcio", "protobuf", "onnx", "onnxruntime"]
+dependencies = ["numpy", "scipy", "sgp4", "pyyaml", "scikit-learn", "grpcio", "protobuf", "cryptography", "opencv-python-headless", "onnx", "onnxruntime"]
 [project.optional-dependencies]
 sar = ["rasterio"]
 dev = ["pytest", "matplotlib", "pandas", "grpcio-tools"]
